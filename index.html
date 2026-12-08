@@ -239,6 +239,21 @@ function Chapter(){
   </div>`;
   if(tab==='notes'){
     h+=`<p class="meta">Tóm tắt các luận điểm chính; phần trong ngoặc kép là trích nguyên văn giáo trình. Bấm số trang để mở đúng đoạn trong giáo trình.</p>`;
+    if(c.num===1){
+      const YR=/1941|1951|1969|1976|1982|1986|1991|1996|2001|2006|2011|2021/;
+      const seenQ=new Set(), ids=it.filter(i=>(YR.test(i.q)||i.o.some(o=>YR.test(o)))).filter(i=>{const k=i.dup||i.q; if(seenQ.has(k)) return false; seenQ.add(k); return true;}).map(i=>i.id);
+      h+=`<div class="card note-sec" style="border-color:var(--accent)"><h3><span>🔑 Mẹo phân biệt các mốc năm (hay nhầm)</span><button class="pg" onclick="go('chapter',{ch:1,tab:'read',page:6})">tr.6–9 →</button></h3>
+      <ul>
+       <li><b>Quy luật số Đại hội:</b> từ Đại hội VI (1986) cứ 5 năm một lần → <b>VII 1991 · VIII 1996 · IX 2001 · X 2006 · XI 2011 · XII 2016 · XIII 2021</b>. Trước đó: II 1951, III 1960, IV 1976, V 1982, VI 1986.</li>
+       <li><b>1951 – Đại hội II</b>: Bác <b>còn sống</b>, Đảng kêu gọi “<i>học tập đường lối chính trị, tác phong, đạo đức cách mạng của Hồ Chủ tịch</i>”. Thấy câu “nền nếp làm việc… của Hồ Chủ tịch” → 1951.</li>
+       <li><b>1969</b>: Bác mất → Điếu văn “Dân tộc ta… đã sinh ra Hồ Chủ tịch”. <b>1976 (IV)</b>: sau thắng lợi chống Mỹ → “Thắng lợi to lớn của sự nghiệp chống Mỹ…”.</li>
+       <li><b>1991 – Đại hội VII</b>: các từ khóa <b>“lần đầu tiên”, “chính thức”, “dấu mốc quan trọng”, “nền tảng tư tưởng, kim chỉ nam cho hành động”</b> → luôn là 1991.</li>
+       <li><b>2001 – Đại hội IX</b>: định nghĩa “hệ thống quan điểm toàn diện và sâu sắc…” <b>dừng ở</b> “…tiếp thu tinh hoa văn hóa nhân loại”. Chỉ có bản chất + nguồn gốc + nội dung, <b>chưa có ý nghĩa</b> (nên câu “Tìm đáp án sai về khái niệm của Đại hội IX” → chọn “Ý nghĩa”).</li>
+       <li><b>2011 – Đại hội XI</b> = định nghĩa IX <b>+ đuôi “là tài sản tinh thần vô cùng to lớn… mãi mãi soi đường…”</b>. Thấy đuôi “tài sản tinh thần / soi đường” → 2011.</li>
+       <li><b>1941 là bẫy</b> ở chương I: năm 1941 thuộc chương II (về nước, Hội nghị TW 8, Mặt trận Việt Minh 19-5-1941), không gắn với nhận định nào của Đại hội về tư tưởng HCM.</li>
+      </ul>
+      <div class="btns"><button class="btn pri" onclick="startQuick({ids:${esc(JSON.stringify(ids))},order:'rand'})">Luyện riêng ${ids.length} câu mốc năm chương I</button></div></div>`;
+    }
     for(const s of D.notes[c.num]||[]){
       h+=`<div class="card note-sec"><h3><span>${esc(s.t)}</span><button class="pg" onclick="go('chapter',{ch:${c.num},tab:'read',page:${s.p}})">tr.${s.p} →</button></h3><ul>${s.pts.map(p=>`<li>${md(p)}</li>`).join('')}</ul></div>`;
     }
