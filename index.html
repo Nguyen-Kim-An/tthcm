@@ -145,9 +145,19 @@ const byId = Object.fromEntries(D.items.map(i=>[i.id,i]));
 const KEY='tthcm_ontap_v1';
 let S = JSON.parse(localStorage.getItem(KEY)||'{}'); S.h = S.h||{}; S.cfg = S.cfg||{};
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
-function record(id, ok){ const r = S.h[id]||{c:0,w:0}; ok?r.c++:r.w++; r.last = ok?1:0; S.h[id]=r; save(); }
-const chItems = ch => D.items.filter(i=>i.ch===ch);
-function mastery(list){ const n=list.length; if(!n) return 0; return Math.round(100*list.filter(i=>S.h[i.id]&&S.h[i.id].last).length/n); }
+// Câu trùng nội dung giữa các file (cùng khóa dup) được coi là MỘT câu: ghi nhận cho mọi bản.
+const qkey = i => i.dup || i.id;
+const groupOf = {}; D.items.forEach(i=>(groupOf[qkey(i)]=groupOf[qkey(i)]||[]).push(i.id));
+function record(id, ok){ const r = S.h[id]||{c:0,w:0}; ok?r.c++:r.w++; r.last = ok?1:0;
+  for(const gid of groupOf[qkey(byId[id])]) S.h[gid]={...r}; save(); }
+// Gộp tiến độ cũ (trước khi có gộp câu trùng): thuộc nếu mọi bản đã làm đều đúng ở lần gần nhất.
+for(const ids of Object.values(groupOf)){ const done=ids.filter(x=>S.h[x]); if(!done.length||done.length===ids.length) continue;
+  const m={c:Math.max(...done.map(x=>S.h[x].c)), w:Math.max(...done.map(x=>S.h[x].w)), last: done.every(x=>S.h[x].last)?1:0};
+  ids.forEach(x=>S.h[x]={...m}); }
+save();
+const uniq = list => { const s=new Set(); return list.filter(i=>{ const k=qkey(i); if(s.has(k)) return false; s.add(k); return true; }); };
+const chItems = ch => uniq(D.items.filter(i=>i.ch===ch));
+function mastery(list){ list=uniq(list); const n=list.length; if(!n) return 0; return Math.round(100*list.filter(i=>S.h[i.id]&&S.h[i.id].last).length/n); }
 // ---------- router ----------
 let view='home', arg=null;
 function go(v,a){ view=v; arg=a; render(); window.scrollTo(0,0); }
@@ -159,7 +169,7 @@ function render(){
 // ---------- home ----------
 function Home(){
   const lms=D.items.filter(i=>i.src==='lms');
-  const done=D.items.filter(i=>S.h[i.id]).length, wrongN=D.items.filter(i=>S.h[i.id]&&!S.h[i.id].last).length;
+  const U=uniq(D.items), done=U.filter(i=>S.h[i.id]).length, wrongN=U.filter(i=>S.h[i.id]&&!S.h[i.id].last).length;
   let h=`<h1>Ôn tập môn Tư tưởng Hồ Chí Minh</h1>
   <div class="sub">Nội dung bám sát <b>Bài giảng TTHCM – PTIT 2021</b> (Ths. Đỗ Minh Sơn). Mỗi chương: tóm tắt ý chính có số trang → đọc nguyên văn giáo trình → làm quiz.</div>
   <div class="stats">
@@ -403,7 +413,7 @@ function Result(){
 }
 // ---------- wrong list ----------
 function Wrong(){
-  const L=D.items.filter(i=>S.h[i.id]&&!S.h[i.id].last).sort((a,b)=>(S.h[b.id].w-S.h[a.id].w));
+  const L=uniq(D.items).filter(i=>S.h[i.id]&&!S.h[i.id].last).sort((a,b)=>(S.h[b.id].w-S.h[a.id].w));
   let h=`<h1>Câu đang sai</h1><div class="sub">Câu sẽ rời danh sách khi bạn trả lời đúng ở lần làm gần nhất.</div>
   <div class="btns"><button class="btn pri" ${L.length?'':'disabled'} onclick="startQuick({ids:${esc(JSON.stringify(L.map(i=>i.id)))},order:'rand'})">Luyện ${L.length} câu này</button>
   <button class="btn" onclick="if(confirm('Xóa toàn bộ tiến độ đã lưu?')){S.h={};save();render();}">Xóa tiến độ</button></div>`;
